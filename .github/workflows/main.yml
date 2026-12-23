@@ -1,0 +1,46 @@
+name: Build HTML to APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Скачивание файлов игры
+        uses: actions/checkout@v4
+
+      - name: Установка Java 17 и Node.js
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Установка Cordova и Gradle
+        run: |
+          npm install -g cordova
+          sudo apt-get update && sudo apt-get install -y gradle
+
+      - name: Создание Android-проекта из HTML
+        run: |
+          cordova create game_app com.ernar.kachok "Ot Tolstogo Do Kachka"
+          rm -rf game_app/www/*
+          cp -i index.html game_app/www/index.html 2>/dev/null || cp Index.html game_app/www/index.html
+          cp -r *.png game_app/www/ 2>/dev/null || true
+          cd game_app
+          cordova platform add android
+          cordova build android
+
+      - name: Сохранение готового APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kachok-Game-APK
+          path: game_app/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          
